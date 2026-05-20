@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flash Coiff">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Flash Coiff — Heures</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0a0a0a;--bg2:#141414;--bg3:#1e1e1e;--bg4:#282828;
+  --line:#333;--line2:#444;
+  --fg:#f0f0f0;--fg2:#a0a0a0;--fg3:#606060;
+  --white:#ffffff;--green:#7fff7f;--red:#ff7f7f;
+  --red-bg:#2a0f0f;--red-border:#6b2020;
+  --r:12px;--r2:8px;
+}
+html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'DM Mono',monospace;overflow:hidden}
+#app{height:100vh;display:flex;flex-direction:column;max-width:430px;margin:0 auto}
+
+.header{padding-top:max(env(safe-area-inset-top),52px);padding-bottom:0;padding-left:20px;padding-right:20px;flex-shrink:0}
+.header-inner{display:flex;align-items:baseline;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.logo{font-family:'DM Serif Display',serif;font-size:22px;letter-spacing:-.5px;color:var(--white)}
+.logo span{font-style:italic;color:var(--fg2)}
+.header-date{font-size:11px;color:var(--fg3);letter-spacing:.5px;text-transform:uppercase}
+
+.nav{display:flex;padding:0 20px;border-bottom:1px solid var(--line);flex-shrink:0}
+.nav-btn{flex:1;padding:14px 0 12px;background:none;border:none;color:var(--fg3);font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.8px;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s}
+.nav-btn.active{color:var(--white);border-bottom-color:var(--white)}
+
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px;padding-bottom:max(env(safe-area-inset-bottom),20px)}
+.content::-webkit-scrollbar{display:none}
+
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:20px}
+.stat-card{background:var(--bg3);border:1px solid var(--line);border-radius:var(--r2);padding:12px 10px}
+.stat-label{font-size:9px;letter-spacing:.8px;text-transform:uppercase;color:var(--fg3);margin-bottom:6px}
+.stat-value{font-size:17px;font-weight:500;color:var(--white);line-height:1}
+.stat-sub{font-size:9px;color:var(--fg3);margin-top:4px}
+.stat-card.big{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+.stat-card.big .stat-value{font-size:28px;font-family:'DM Serif Display',serif}
+
+.sec-label{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--fg3);margin-bottom:10px;margin-top:20px}
+.sec-label:first-child{margin-top:0}
+
+.date-row{display:flex;align-items:center;gap:8px;margin-bottom:14px;background:var(--bg3);border:1px solid var(--line);border-radius:var(--r2);padding:10px 14px}
+.date-row label{font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:var(--fg3);flex-shrink:0}
+.date-row input[type=date]{flex:1;background:none;border:none;color:var(--fg);font-family:'DM Mono',monospace;font-size:13px;text-align:right;outline:none;-webkit-appearance:none;color-scheme:dark}
+
+.time-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.field{background:var(--bg3);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;transition:border-color .15s}
+.field:focus-within{border-color:var(--line2)}
+.field label{display:block;font-size:9px;letter-spacing:.8px;text-transform:uppercase;color:var(--fg3);margin-bottom:5px}
+.field input,.field textarea{width:100%;background:none;border:none;color:var(--fg);font-family:'DM Mono',monospace;font-size:14px;outline:none;-webkit-appearance:none;color-scheme:dark}
+.field textarea{resize:none;height:52px;line-height:1.5}
+.field.full{margin-bottom:8px}
+.time-selects{display:flex;align-items:center;gap:4px}
+.time-selects select{background:var(--bg4);border:1px solid var(--line2);border-radius:6px;color:var(--fg);font-family:'DM Mono',monospace;font-size:15px;padding:6px 4px;outline:none;-webkit-appearance:none;appearance:none;text-align:center;flex:1;cursor:pointer}
+.time-selects span{color:var(--fg3);font-size:16px;font-weight:500}
+
+.btn-primary{width:100%;padding:15px;background:var(--white);color:var(--bg);border:none;border-radius:var(--r2);font-family:'DM Mono',monospace;font-size:12px;font-weight:500;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin-top:4px;transition:opacity .15s;-webkit-appearance:none}
+.btn-primary:active{opacity:.75}
+.btn-cancel{width:100%;padding:12px;background:none;color:var(--fg3);border:1px solid var(--line);border-radius:var(--r2);font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin-top:6px;-webkit-appearance:none}
+
+/* Overlap warning */
+.overlap-warning{background:var(--red-bg);border:1px solid var(--red-border);border-radius:var(--r2);padding:10px 14px;margin-bottom:8px;font-size:11px;color:var(--red);display:none}
+.overlap-warning.show{display:block}
+
+/* Entry list */
+.entry-item{background:var(--bg3);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:10px;transition:border-color .2s}
+.entry-item.overlap{background:var(--red-bg);border-color:var(--red-border)}
+.entry-left{flex:1;min-width:0}
+.entry-time{font-size:13px;color:var(--white);margin-bottom:3px}
+.entry-item.overlap .entry-time{color:var(--red)}
+.entry-task{font-size:11px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry-dur{font-size:12px;color:var(--fg2);flex-shrink:0}
+.entry-overlap-badge{font-size:9px;color:var(--red);letter-spacing:.5px;margin-top:2px}
+.entry-actions{display:flex;gap:6px;flex-shrink:0}
+.entry-btn{background:none;border:1px solid var(--line);border-radius:6px;color:var(--fg3);font-size:11px;padding:5px 8px;cursor:pointer;font-family:'DM Mono',monospace;transition:all .15s;white-space:nowrap}
+.entry-btn:active{background:var(--bg4)}
+.entry-btn.edit:active{color:var(--white)}
+.entry-btn.del:active{color:var(--red)}
+.empty-state{text-align:center;padding:40px 20px;color:var(--fg3);font-size:12px;letter-spacing:.5px}
+
+/* Edit modal */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:var(--bg2);border-top:1px solid var(--line2);border-radius:16px 16px 0 0;padding:24px 20px;padding-bottom:max(env(safe-area-inset-bottom),24px);width:100%;max-width:430px}
+.modal-title{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--fg3);margin-bottom:16px}
+
+/* Week / Pay */
+.week-block{background:var(--bg3);border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
+.week-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;cursor:pointer}
+.week-head-left .week-range{font-size:12px;color:var(--white);font-weight:500}
+.week-head-left .week-total{font-size:10px;color:var(--fg3);margin-top:3px}
+.week-net{font-size:14px;color:var(--green);font-weight:500}
+.week-chevron{font-size:12px;color:var(--fg3);transition:transform .2s;flex-shrink:0}
+.week-body{display:none;border-top:1px solid var(--line);padding:0 16px}
+.week-body.open{display:block}
+.day-row-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.day-row-item:last-child{border-bottom:none}
+.day-name-col{font-size:12px;color:var(--fg2)}
+.day-hrs-col{font-size:11px;color:var(--fg3)}
+.day-money-col{font-size:12px;color:var(--white);font-weight:500}
+.week-sum{display:flex;justify-content:space-between;padding:12px 0;font-size:12px;font-weight:500}
+.month-header{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--fg3);padding:16px 0 8px}
+.pay-period-pick{background:var(--bg3);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.pay-period-pick label{font-size:9px;letter-spacing:.8px;text-transform:uppercase;color:var(--fg3)}
+.pay-period-pick input{flex:1;background:none;border:none;color:var(--fg);font-family:'DM Mono',monospace;font-size:13px;text-align:right;outline:none;color-scheme:dark}
+.pay-box{background:var(--bg3);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:10px}
+.pay-box-title{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--fg3);margin-bottom:12px}
+.pay-line{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}
+.pay-line:last-of-type{border-bottom:none}
+.pay-line-label{color:var(--fg2)}
+.pay-line-val{color:var(--fg)}
+.pay-line.ded .pay-line-val{color:var(--red)}
+.pay-total-line{display:flex;justify-content:space-between;align-items:center;padding:12px 0 0;font-size:16px;font-weight:500;border-top:1px solid var(--line2);margin-top:4px}
+.pay-total-line .pay-total-net{color:var(--green);font-family:'DM Serif Display',serif;font-size:22px}
+.taux-field{background:var(--bg3);border:1px solid var(--line);border-radius:var(--r2);padding:10px 14px;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.taux-field label{font-size:9px;letter-spacing:.8px;text-transform:uppercase;color:var(--fg3)}
+.taux-field input{width:60px;background:none;border:none;color:var(--white);font-family:'DM Mono',monospace;font-size:16px;font-weight:500;outline:none;text-align:center}
+.taux-unit{font-size:11px;color:var(--fg3)}
+.note{font-size:10px;color:var(--fg3);line-height:1.6;padding:8px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="header-inner">
+      <div class="logo">Flash<span>Coiff</span></div>
+      <div class="header-date" id="hdr-date">—</div>
+    </div>
+  </div>
+  <div class="nav">
+    <button class="nav-btn active" onclick="switchTab('saisie')">Saisie</button>
+    <button class="nav-btn" onclick="switchTab('semaines')">Semaines</button>
+    <button class="nav-btn" onclick="switchTab('paie')">Paie</button>
+  </div>
+
+  <!-- SAISIE -->
+  <div id="tab-saisie" class="content">
+    <div class="cards">
+      <div class="stat-card big">
+        <div>
+          <div class="stat-label">Aujourd'hui</div>
+          <div class="stat-value" id="s-today-h">0h00</div>
+        </div>
+        <div style="text-align:right">
+          <div class="stat-label">Brut</div>
+          <div class="stat-value" id="s-today-brut" style="font-size:20px">0,00 $</div>
+        </div>
+      </div>
+      <div class="stat-card" style="grid-column:1/3">
+        <div class="stat-label">Net estimé</div>
+        <div class="stat-value" id="s-today-net" style="color:var(--green)">0,00 $</div>
+        <div class="stat-sub">~28 % retenues</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Entrées</div>
+        <div class="stat-value" id="s-today-count">0</div>
+        <div class="stat-sub">aujourd'hui</div>
+      </div>
+    </div>
+
+    <div class="sec-label">Ajouter une entrée</div>
+    <div class="date-row">
+      <label>Date</label>
+      <input type="date" id="f-date">
+    </div>
+    <div class="time-row">
+      <div class="field">
+        <label>Début</label>
+        <div class="time-selects">
+          <select id="f-start-h"></select>
+          <span>:</span>
+          <select id="f-start-m"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Fin</label>
+        <div class="time-selects">
+          <select id="f-end-h"></select>
+          <span>:</span>
+          <select id="f-end-m"></select>
+        </div>
+      </div>
+    </div>
+    <div id="add-overlap-warn" class="overlap-warning">⚠ Ces heures chevauchent une entrée existante.</div>
+    <div class="field full">
+      <label>Tâche</label>
+      <textarea id="f-task" placeholder="Coupes, colorations, accueil…"></textarea>
+    </div>
+    <button class="btn-primary" onclick="addEntry()">+ Ajouter</button>
+
+    <div class="sec-label" style="display:flex;justify-content:space-between;align-items:center;margin-top:24px">
+      <span>Entrées du jour</span>
+      <span id="s-day-label" style="color:var(--fg3);font-size:9px;letter-spacing:.5px"></span>
+    </div>
+    <div id="entry-list"></div>
+  </div>
+
+  <!-- SEMAINES -->
+  <div id="tab-semaines" class="content" style="display:none">
+    <div class="taux-field">
+      <label>Taux</label>
+      <input type="number" id="w-taux" value="29" step="0.5" oninput="renderAll()">
+      <span class="taux-unit">$/heure</span>
+    </div>
+    <div id="weeks-list"></div>
+  </div>
+
+  <!-- PAIE -->
+  <div id="tab-paie" class="content" style="display:none">
+    <div class="taux-field">
+      <label>Taux</label>
+      <input type="number" id="p-taux" value="29" step="0.5" oninput="syncTaux('p');renderPaie()">
+      <span class="taux-unit">$/heure</span>
+    </div>
+    <div class="pay-period-pick">
+      <label>Début période (jeudi)</label>
+      <input type="date" id="p-start" oninput="renderPaie()">
+    </div>
+    <div id="paie-content"></div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="edit-modal" class="modal-backdrop" style="display:none" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-title">Modifier l'entrée</div>
+    <div class="time-row">
+      <div class="field">
+        <label>Début</label>
+        <div class="time-selects">
+          <select id="e-start-h"></select>
+          <span>:</span>
+          <select id="e-start-m"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Fin</label>
+        <div class="time-selects">
+          <select id="e-end-h"></select>
+          <span>:</span>
+          <select id="e-end-m"></select>
+        </div>
+      </div>
+    </div>
+    <div id="edit-overlap-warn" class="overlap-warning">⚠ Ces heures chevauchent une autre entrée.</div>
+    <div class="field full" style="margin-top:8px">
+      <label>Tâche</label>
+      <textarea id="e-task" placeholder="Coupes, colorations, accueil…"></textarea>
+    </div>
+    <button class="btn-primary" onclick="saveEdit()">Sauvegarder</button>
+    <button class="btn-cancel" onclick="document.getElementById('edit-modal').style.display='none'">Annuler</button>
+  </div>
+</div>
+
+<script>
+let entries=JSON.parse(localStorage.getItem('fc_entries')||'[]');
+let editingId=null;
+const save=()=>localStorage.setItem('fc_entries',JSON.stringify(entries));
+const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const minStr=m=>Math.floor(m/60)+'h'+String(m%60).padStart(2,'0');
+const durH=m=>m/60;
+const money=v=>v.toFixed(2).replace('.',',')+' $';
+const today=()=>new Date().toISOString().slice(0,10);
+const fmtDate=d=>{const[y,mo,da]=d.split('-');return da+'/'+mo+'/'+y};
+const dayNames=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+const monthNames=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+
+// Check if two time ranges overlap
+function overlaps(s1,e1,s2,e2){return toMin(s1)<toMin(e2)&&toMin(s2)<toMin(e1)}
+
+// Find overlapping entry ids for a given entry (or new entry with excludeId=null)
+function getOverlaps(date,start,end,excludeId){
+  return entries.filter(e=>e.date===date&&e.id!==excludeId&&overlaps(start,end,e.start,e.end)).map(e=>e.id);
+}
+
+function getTaux(src){
+  const el=document.getElementById((src||'w')+'-taux');
+  return parseFloat(el&&el.value)||29;
+}
+function syncTaux(src){
+  const v=document.getElementById(src+'-taux').value;
+  ['w','p'].forEach(id=>{if(id!==src)document.getElementById(id+'-taux').value=v});
+}
+
+// Build select options for hours and minutes
+function fillSelects(hId,mId,hVal,mVal){
+  const hSel=document.getElementById(hId);
+  const mSel=document.getElementById(mId);
+  if(!hSel.options.length){
+    for(let h=0;h<24;h++){const o=new Option(String(h).padStart(2,'0'),String(h).padStart(2,'0'));hSel.add(o)}
+    ['00','05','10','15','20','25','30','35','40','45','50','55'].forEach(m=>mSel.add(new Option(m,m)));
+  }
+  hSel.value=hVal;mSel.value=mVal;
+}
+function getTimeVal(hId,mId){
+  return document.getElementById(hId).value+':'+document.getElementById(mId).value;
+}
+
+// Init main form selects
+const now=new Date();
+const nowH=String(now.getHours()).padStart(2,'0');
+const nowM=String(Math.round(now.getMinutes()/5)*5%60).padStart(2,'0');
+const endH=String((now.getHours()+1)%24).padStart(2,'0');
+fillSelects('f-start-h','f-start-m',nowH,nowM);
+fillSelects('f-end-h','f-end-m',endH,nowM);
+fillSelects('e-start-h','e-start-m','08','00');
+fillSelects('e-end-h','e-end-m','09','00');
+
+document.getElementById('f-date').value=today();
+const initThursday=()=>{const d=new Date();const day=d.getDay();const th=new Date(d);th.setDate(d.getDate()-(day<4?day+3:day-4));return th.toISOString().slice(0,10)};
+document.getElementById('p-start').value=initThursday();
+const hd=new Date();
+document.getElementById('hdr-date').textContent=dayNames[hd.getDay()]+' '+hd.getDate()+' '+monthNames[hd.getMonth()];
+
+// Live overlap check on add form
+function checkAddOverlap(){
+  const d=document.getElementById('f-date').value;
+  const s=getTimeVal('f-start-h','f-start-m');
+  const e=getTimeVal('f-end-h','f-end-m');
+  const warn=document.getElementById('add-overlap-warn');
+  if(d&&toMin(e)>toMin(s)&&getOverlaps(d,s,e,null).length>0){warn.classList.add('show')}
+  else{warn.classList.remove('show')}
+}
+['f-start-h','f-start-m','f-end-h','f-end-m'].forEach(id=>document.getElementById(id).addEventListener('change',checkAddOverlap));
+document.getElementById('f-date').addEventListener('change',()=>{renderSaisie();checkAddOverlap()});
+
+function checkEditOverlap(){
+  const entry=entries.find(e=>e.id===editingId);
+  if(!entry)return;
+  const s=getTimeVal('e-start-h','e-start-m');
+  const e=getTimeVal('e-end-h','e-end-m');
+  const warn=document.getElementById('edit-overlap-warn');
+  if(toMin(e)>toMin(s)&&getOverlaps(entry.date,s,e,editingId).length>0){warn.classList.add('show')}
+  else{warn.classList.remove('show')}
+}
+['e-start-h','e-start-m','e-end-h','e-end-m'].forEach(id=>document.getElementById(id).addEventListener('change',checkEditOverlap));
+
+function addEntry(){
+  const d=document.getElementById('f-date').value;
+  const s=getTimeVal('f-start-h','f-start-m');
+  const e=getTimeVal('f-end-h','f-end-m');
+  const t=document.getElementById('f-task').value.trim();
+  if(!d){alert('Sélectionne une date.');return}
+  if(toMin(e)<=toMin(s)){alert('L\'heure de fin doit être après l\'heure de début.');return}
+  entries.push({id:Date.now(),date:d,start:s,end:e,task:t||'—'});
+  save();renderAll();
+  const nH=String(new Date().getHours()).padStart(2,'0');
+  const nM=String(Math.round(new Date().getMinutes()/5)*5%60).padStart(2,'0');
+  fillSelects('f-start-h','f-start-m',nH,nM);
+  fillSelects('f-end-h','f-end-m',String((new Date().getHours()+1)%24).padStart(2,'0'),nM);
+  document.getElementById('f-task').value='';
+  document.getElementById('add-overlap-warn').classList.remove('show');
+}
+
+function deleteEntry(id){
+  if(confirm('Supprimer cette entrée ?')){entries=entries.filter(e=>e.id!==id);save();renderAll()}
+}
+
+function openEdit(id){
+  const entry=entries.find(e=>e.id===id);
+  if(!entry)return;
+  editingId=id;
+  fillSelects('e-start-h','e-start-m',entry.start.split(':')[0],entry.start.split(':')[1]);
+  fillSelects('e-end-h','e-end-m',entry.end.split(':')[0],entry.end.split(':')[1]);
+  document.getElementById('e-task').value=entry.task==='—'?'':entry.task;
+  document.getElementById('edit-overlap-warn').classList.remove('show');
+  document.getElementById('edit-modal').style.display='flex';
+}
+
+function saveEdit(){
+  const s=getTimeVal('e-start-h','e-start-m');
+  const e=getTimeVal('e-end-h','e-end-m');
+  const t=document.getElementById('e-task').value.trim();
+  if(toMin(e)<=toMin(s)){alert('L\'heure de fin doit être après l\'heure de début.');return}
+  const idx=entries.findIndex(en=>en.id===editingId);
+  if(idx>-1){entries[idx].start=s;entries[idx].end=e;entries[idx].task=t||'—'}
+  save();renderAll();
+  document.getElementById('edit-modal').style.display='none';
+}
+
+function closeModal(e){if(e.target===document.getElementById('edit-modal'))document.getElementById('edit-modal').style.display='none'}
+
+function renderSaisie(){
+  const d=document.getElementById('f-date').value;
+  const dayE=entries.filter(e=>e.date===d).sort((a,b)=>a.start.localeCompare(b.start));
+  // Find all overlapping ids for the day
+  const overlapIds=new Set();
+  for(let i=0;i<dayE.length;i++){
+    for(let j=i+1;j<dayE.length;j++){
+      if(overlaps(dayE[i].start,dayE[i].end,dayE[j].start,dayE[j].end)){
+        overlapIds.add(dayE[i].id);overlapIds.add(dayE[j].id);
+      }
+    }
+  }
+  let tot=0;dayE.forEach(e=>tot+=toMin(e.end)-toMin(e.start));
+  const taux=getTaux('w');
+  const brut=durH(tot)*taux,net=brut*0.72;
+  document.getElementById('s-today-h').textContent=minStr(tot);
+  document.getElementById('s-today-brut').textContent=money(brut);
+  document.getElementById('s-today-net').textContent=money(net);
+  document.getElementById('s-today-count').textContent=dayE.length;
+  document.getElementById('s-day-label').textContent=d===today()?'Aujourd\'hui':'Le '+fmtDate(d);
+  const list=document.getElementById('entry-list');
+  if(!dayE.length){list.innerHTML='<div class="empty-state">Aucune entrée pour cette date</div>';return}
+  list.innerHTML=dayE.map(e=>{
+    const dur=toMin(e.end)-toMin(e.start);
+    const isOverlap=overlapIds.has(e.id);
+    return`<div class="entry-item${isOverlap?' overlap':''}">
+      <div class="entry-left">
+        <div class="entry-time">${e.start} → ${e.end}</div>
+        <div class="entry-task">${e.task}</div>
+        ${isOverlap?'<div class="entry-overlap-badge">⚠ chevauchement</div>':''}
+      </div>
+      <div class="entry-dur">${minStr(dur)}</div>
+      <div class="entry-actions">
+        <button class="entry-btn edit" onclick="openEdit(${e.id})">✎</button>
+        <button class="entry-btn del" onclick="deleteEntry(${e.id})">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function getWeekStart(dateStr){
+  const d=new Date(dateStr+'T12:00:00');const day=d.getDay();
+  const m=new Date(d);m.setDate(d.getDate()+(day===0?-6:1-day));
+  return m.toISOString().slice(0,10);
+}
+
+function renderWeeks(){
+  const taux=getTaux('w');
+  if(!entries.length){document.getElementById('weeks-list').innerHTML='<div class="empty-state">Aucune entrée enregistrée</div>';return}
+  const byWeek={};
+  entries.forEach(e=>{const wk=getWeekStart(e.date);if(!byWeek[wk])byWeek[wk]={};byWeek[wk][e.date]=(byWeek[wk][e.date]||0)+toMin(e.end)-toMin(e.start)});
+  const byMonth={};
+  Object.keys(byWeek).sort().reverse().forEach(wk=>{const mo=wk.slice(0,7);if(!byMonth[mo])byMonth[mo]=[];byMonth[mo].push(wk)});
+  let html='';
+  Object.entries(byMonth).sort((a,b)=>b[0].localeCompare(a[0])).forEach(([mo,weeks])=>{
+    const[y,m]=mo.split('-');
+    html+=`<div class="month-header">${monthNames[parseInt(m)-1]} ${y}</div>`;
+    weeks.forEach(wk=>{
+      const days=byWeek[wk];
+      let tot=Object.values(days).reduce((a,b)=>a+b,0);
+      const brut=durH(tot)*taux,net=brut*0.72;
+      const monD=new Date(wk+'T12:00:00');
+      const venD=new Date(monD);venD.setDate(monD.getDate()+6);
+      const fmt=d=>`${d.getDate()}/${String(d.getMonth()+1).padStart(2,'0')}`;
+      const dayRows=Object.entries(days).sort().map(([dt,min])=>{
+        const dn=new Date(dt+'T12:00:00');
+        return`<div class="day-row-item"><span class="day-name-col">${dayNames[dn.getDay()]} ${fmtDate(dt)}</span><span class="day-hrs-col">${minStr(min)}</span><span class="day-money-col">${money(durH(min)*taux)}</span></div>`;
+      }).join('');
+      html+=`<div class="week-block">
+        <div class="week-head" onclick="toggleW(this)">
+          <div class="week-head-left"><div class="week-range">${fmt(monD)} – ${fmt(venD)}</div><div class="week-total">${minStr(tot)} travaillées</div></div>
+          <span class="week-net">${money(net)}</span><span class="week-chevron">▾</span>
+        </div>
+        <div class="week-body">
+          <div style="display:flex;justify-content:space-between;padding:8px 0 4px;font-size:9px;letter-spacing:.8px;text-transform:uppercase;color:var(--fg3)"><span>Jour</span><span>Heures</span><span>Brut</span></div>
+          ${dayRows}
+          <div class="week-sum"><span style="color:var(--fg2)">Total semaine</span><span style="color:var(--fg2)">${minStr(tot)}</span><span style="color:var(--white)">${money(brut)} brut</span></div>
+        </div>
+      </div>`;
+    });
+  });
+  document.getElementById('weeks-list').innerHTML=html;
+}
+
+function toggleW(el){const b=el.nextElementSibling;const c=el.querySelector('.week-chevron');b.classList.toggle('open');c.style.transform=b.classList.contains('open')?'rotate(180deg)':'rotate(0)'}
+
+function renderPaie(){
+  const taux=getTaux('p');
+  const startStr=document.getElementById('p-start').value;
+  if(!startStr)return;
+  const endD=new Date(startStr+'T12:00:00');endD.setDate(endD.getDate()+13);
+  const endStr=endD.toISOString().slice(0,10);
+  const byDay={};
+  entries.filter(e=>e.date>=startStr&&e.date<=endStr).forEach(e=>{byDay[e.date]=(byDay[e.date]||0)+toMin(e.end)-toMin(e.start)});
+  let tot=Object.values(byDay).reduce((a,b)=>a+b,0);
+  const brut=durH(tot)*taux;
+  const rpc=brut*0.0545,rqap=brut*0.00494,ae=brut*0.0166;
+  const impFed=brut*0.205*0.65,impProv=brut*0.14*0.65;
+  const net=brut-(rpc+rqap+ae+impFed+impProv);
+  const dayRows=Object.entries(byDay).sort().map(([dt,min])=>`<div class="pay-line"><span class="pay-line-label">${fmtDate(dt)}</span><span class="pay-line-val">${minStr(min)} = ${money(durH(min)*taux)}</span></div>`).join('')||`<div class="pay-line"><span class="pay-line-label" style="color:var(--fg3)">Aucune entrée dans cette période</span></div>`;
+  document.getElementById('paie-content').innerHTML=`
+    <div class="pay-box"><div class="pay-box-title">Période : ${fmtDate(startStr)} au ${fmtDate(endStr)}</div>${dayRows}<div class="pay-total-line"><span style="font-size:13px;color:var(--fg2)">Total heures</span><span style="font-size:16px">${minStr(tot)}</span></div></div>
+    <div class="pay-box"><div class="pay-box-title">Calcul de la paie</div>
+      <div class="pay-line"><span class="pay-line-label">Salaire brut (${durH(tot).toFixed(2)}h × ${taux}$/h)</span><span class="pay-line-val">${money(brut)}</span></div>
+      <div class="pay-line ded"><span class="pay-line-label">− RPC (5,45 %)</span><span class="pay-line-val">−${money(rpc)}</span></div>
+      <div class="pay-line ded"><span class="pay-line-label">− RQAP (0,494 %)</span><span class="pay-line-val">−${money(rqap)}</span></div>
+      <div class="pay-line ded"><span class="pay-line-label">− Ass.-emploi (1,66 %)</span><span class="pay-line-val">−${money(ae)}</span></div>
+      <div class="pay-line ded"><span class="pay-line-label">− Impôt fédéral (estimé)</span><span class="pay-line-val">−${money(impFed)}</span></div>
+      <div class="pay-line ded"><span class="pay-line-label">− Impôt provincial (estimé)</span><span class="pay-line-val">−${money(impProv)}</span></div>
+      <div class="pay-total-line"><span style="font-size:13px;color:var(--fg2)">Net estimé</span><span class="pay-total-net">${money(net)}</span></div>
+    </div>
+    <div class="note">* L'impôt est une estimation. Le montant exact dépend de ta situation fiscale.</div>`;
+}
+
+function switchTab(id){
+  ['saisie','semaines','paie'].forEach((t,i)=>{
+    document.getElementById('tab-'+t).style.display=t===id?'block':'none';
+    document.querySelectorAll('.nav-btn')[i].classList.toggle('active',t===id);
+  });
+  if(id==='semaines')renderWeeks();
+  if(id==='paie')renderPaie();
+}
+
+function renderAll(){renderSaisie();if(document.getElementById('tab-semaines').style.display!=='none')renderWeeks();if(document.getElementById('tab-paie').style.display!=='none')renderPaie()}
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
+renderAll();
+</script>
+</body>
+</html>
